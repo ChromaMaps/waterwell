@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WaterWell V3.23</title>
+<title>WaterWell V3.24</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c1218'/%3E%3Cpath d='M6 12l10-4.5L26 12l-10 4.5L6 12z' fill='none' stroke='%233fb6a8' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M6 17.5L16 22l10-4.5M6 22.5L16 27l10-4.5' fill='none' stroke='%23e6edf3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' opacity='.88'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0c1218">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -625,7 +625,7 @@ body:not(.on-landing) #landing{display:none!important}
 <div id="app">
 <header>
   <button class="gb sm" id="btnSideToggle" title="Minimize / expand sidebar" aria-label="Toggle sidebar"><svg viewBox="0 0 20 20"><rect x="2.5" y="3.5" width="15" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="7.5" y1="3.5" x2="7.5" y2="16.5" stroke="currentColor" stroke-width="1.6"/></svg></button>
-  <h1 id="btnBackLanding" title="Back to overview"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4-9-4z" fill="none" stroke="#3fb6a8" stroke-width="2" stroke-linejoin="round"/><path d="M3 13l9 4 9-4M3 18l9 4 9-4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/></svg><span>Water<b>Well</b></span><span class="ver">V3.23</span></h1>
+  <h1 id="btnBackLanding" title="Back to overview"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-4 9 4-9 4-9-4z" fill="none" stroke="#3fb6a8" stroke-width="2" stroke-linejoin="round"/><path d="M3 13l9 4 9-4M3 18l9 4 9-4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/></svg><span>Water<b>Well</b></span><span class="ver">V3.24</span></h1>
   <span class="stat" id="stat">No data loaded</span>
   <span class="mode" id="modeTag">Drawing section: click to add points, double-click to finish, Esc to cancel</span><span class="mode" id="rulerTag">Measuring: click points, double-click or Esc to finish, click the ruler again to clear</span><span class="mode" id="testBhTag">Placing test BH: click on the map to drop a planned borehole, Esc to cancel</span>
   <div class="spacer"></div>
@@ -782,6 +782,13 @@ body:not(.on-landing) #landing{display:none!important}
 
   <!-- TAB 3: EXPORT -->
   <section class="tabpage" id="page-export" role="tabpanel" aria-labelledby="tab-export">
+    <div class="export-card"><b>Whole project</b><div class="hint">One file with your boreholes and logs, section line, fences, test boreholes, ignored bedrock picks, your own bedrock grid and display preferences. The file stays on your device.</div>
+      <div class="btns"><button class="pri" id="btnProjSave">Save project</button><button id="btnProjOpen">Restore project</button></div>
+      <input id="fProj" type="file" aria-label="Project file" hidden/>
+      <div class="btns"><button id="btnProjUndo" hidden>Undo last restore</button></div>
+      <div id="projStatus" class="hint" aria-live="polite"></div>
+      <div class="hint">Filters, corridor width, ticked boreholes and other section settings are not saved. They reset whenever the page reloads.</div>
+    </div>
     <div class="export-card"><b>Cross-section figure</b><div id="exportSectionStatus" class="hint">Build a cross section to enable figure exports.</div>
       <div class="btns"><button class="pri" id="exportPNG">Download PNG</button><button id="exportSVG">Download SVG</button></div>
       <div class="hint">PNG for reports and presentations. SVG for scalable editing.</div>
@@ -2691,7 +2698,7 @@ $('btnClear').onclick=async()=>{
  if(V3.on) v3Close(); V3.key=null; V3.cz.clear(); window._secDemCache=null; BR_IGNORE.clear();
  BH=[];TEST_BH=[];LINE=null;SECTION=null;PICKED.clear();setPlaceTBH(false);testBhLayer.clearLayers();renderTestBHList();PICK_INITIALIZED=false;lineHist=[];setEditMode(false);
  lineLayer.clearLayers();bhLayer.clearLayers();pinLayer.clearLayers();$('placeResults').replaceChildren();$('placeStatus').textContent='';$('btnClearPin').hidden=true;closeSection();closeBH();
- try{await DB.put('bh',[]);await DB.put('line',null).catch(e=>logMsg('Could not clear alignment: '+e.message,'err'));await DB.put('brIgnore',[]);await DB.put('testBH',[]);}catch(e){logMsg('Could not clear saved browser data: '+e.message,'err');}
+ try{await DB.put('bh',[]);await DB.put('line',null).catch(e=>logMsg('Could not clear alignment: '+e.message,'err'));await DB.put('brIgnore',[]);await DB.put('testBH',[]);await DB.put('restoreUndo',null);projUndoUI();}catch(e){logMsg('Could not clear saved browser data: '+e.message,'err');}
  refreshFilters();render();refreshPicks(false);updateAwArea();map.setView([53.5461,-113.4938],10);
  toast('All boreholes and alignment cleared. Map reset to Edmonton.');
 };
@@ -3892,6 +3899,153 @@ $('v3TestBH').addEventListener('change',()=>{ if(V3.testG){ V3.testG.visible=$('
   gridStatus=function(){ g1(); if(TEST_BH.length) renderTestBHs(); };
   setBrIgnore=async function(b,on){ await s1(b,on); if(TEST_BH.length) renderTestBHs(); }; }
 
+/* ============ Project file: save and restore ============ */
+/* A .wwproj file is JSON, gzipped where the browser can: {format, version, app, savedAt, crc, project}.
+   crc is the CRC-32 of JSON.stringify(project). The built-in grid is stored as a reference and a user's own grid in full.
+   DEM caches are left out because the app downloads them again. A restore replaces everything in one database transaction,
+   so a failure leaves the open project as it was. The replaced project is kept under 'restoreUndo' for one undo. */
+const PROJ_FORMAT='waterwell-project', PROJ_VERSION=1, PROJ_MAX=400e6;
+const PROJ_KEYS=['bh','line','brIgnore','fences','testBH','btopo'];
+const PROJ_ONOFF=['0','1'];
+const PROJ_PREFS={strataBase:Object.keys(base),strataLabels:PROJ_ONOFF,strataExtra:PROJ_ONOFF,strataSideCollapsed:PROJ_ONOFF,
+  strataV3Set:['sel','all'],strataV3Spread:PROJ_ONOFF,strataV3Sec:PROJ_ONOFF,strataSkipLanding:PROJ_ONOFF};
+function projCrc(text){
+  const T=projCrc.t||(projCrc.t=Array.from({length:256},(_,n)=>{ for(let k=0;k<8;k++) n=n&1?0xedb88320^(n>>>1):n>>>1; return n>>>0; }));
+  let c=0xffffffff; for(const b of new TextEncoder().encode(text)) c=T[(c^b)&255]^(c>>>8);
+  return ((c^0xffffffff)>>>0).toString(16).padStart(8,'0');
+}
+function projReadPrefs(){ const o={}; for(const k in PROJ_PREFS){ try{ const v=localStorage.getItem(k); if(PROJ_PREFS[k].includes(v)) o[k]=v; }catch(_){} } return o; }
+function projWritePrefs(o){ for(const k in PROJ_PREFS){ try{ PROJ_PREFS[k].includes(o[k])?localStorage.setItem(k,o[k]):localStorage.removeItem(k); }catch(_){} } }
+function projGridOut(G){ // Float32 little-endian as base64, so no-data cells (NaN) survive
+  if(!G) return null; if(G.builtin) return {builtin:true};
+  const {data,...rest}=G, bytes=new Uint8Array(data.length*4), dv=new DataView(bytes.buffer);
+  for(let i=0;i<data.length;i++) dv.setFloat32(i*4,data[i],true);
+  let bin=''; for(let i=0;i<bytes.length;i+=32768) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));
+  return {...rest,f32:btoa(bin)};
+}
+function projCheck(p){ // returns clean values in the shape the app stores, or throws
+  const bad=m=>{ throw new Error(m); };
+  const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v), fin=v=>typeof v==='number'&&Number.isFinite(v);
+  const prim=v=>v==null||['string','number','boolean'].includes(typeof v), txt=v=>typeof v==='string'||fin(v);
+  const list=(v,n)=>Array.isArray(v)?v:bad(`${n} is missing or not a list`);
+  const at=(la,lo)=>fin(la)&&fin(lo)&&Math.abs(la)<=90&&Math.abs(lo)<=180;
+  const pts=(v,n)=>{ if(!Array.isArray(v)||v.length<2||!v.every(q=>Array.isArray(q)&&q.length===2&&at(q[0],q[1]))) bad(`${n} has invalid points`); return v; };
+  if(!obj(p)) bad('it has no project data');
+  const bh=list(p.bh,'Borehole data').map((b,i)=>{
+    const n=`Borehole ${i+1}`;
+    if(!obj(b)||!txt(b.id)||!txt(b.source)) bad(`${n} has no ID or source`);
+    if(!at(b.lat,b.lon)) bad(`${n} has invalid coordinates`);
+    if(![b.elev,b.depth].every(v=>v==null||fin(v))) bad(`${n} has an invalid elevation or depth`);
+    if(![b.name,b.elevSrc,b.date,b.method,b.dataset].every(prim)||!(b.extra==null||obj(b.extra)&&Object.values(b.extra).every(prim))) bad(`${n} has invalid details`);
+    if(!(b.link==null||typeof b.link==='string'&&/^https?:\/\//i.test(b.link))) bad(`${n} has an invalid link`);
+    for(const t of list(b.intervals,`${n} log`)) if(!obj(t)||!fin(t.top)||!fin(t.bot)||t.bot<t.top||!Object.hasOwn(LITHMAP,t.cat)||!prim(t.desc)||!prim(t.colour)||!prim(t.water)) bad(`${n} has an invalid interval`);
+    return b; });
+  const line=p.line==null?null:pts(p.line,'The section line');
+  const brIgnore=list(p.brIgnore,'Ignored picks'); if(!brIgnore.every(k=>typeof k==='string')) bad('Ignored picks are invalid');
+  const fences=list(p.fences,'Fence data').map((f,i)=>{ if(!obj(f)||!txt(f.name)||!prim(f.id)) bad(`Fence ${i+1} is invalid`); pts(f.pts,`Fence ${i+1}`); return f; });
+  const testBH=list(p.testBH,'Test borehole data').map((t,i)=>{ if(!obj(t)||!txt(t.name)||!prim(t.id)||!at(t.lat,t.lon)||!fin(t.depth)||!(t.elev==null||fin(t.elev))||!prim(t.elevSrc)) bad(`Test borehole ${i+1} is invalid`); return t; });
+  let btopo=null; const g=p.grid;
+  if(g!=null){
+    if(!obj(g)) bad('The bedrock grid is invalid');
+    if(g.builtin===true) btopo={builtin:true};
+    else{
+      const {f32,...rest}=g;
+      if(!(Number.isInteger(g.nc)&&Number.isInteger(g.nr)&&g.nc>1&&g.nr>1&&g.nc*g.nr<=6e7&&g.cs>0&&[g.cs,g.x0,g.yTop,g.valid].every(fin)&&[g.name,g.crs,g.key].every(v=>typeof v==='string')&&typeof f32==='string')) bad('The bedrock grid is invalid');
+      let bin; try{ bin=atob(f32); }catch(_){ bad('The bedrock grid is damaged'); }
+      if(bin.length!==g.nc*g.nr*4) bad('The bedrock grid is incomplete');
+      const bytes=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+      const dv=new DataView(bytes.buffer), data=new Float32Array(g.nc*g.nr); for(let i=0;i<data.length;i++) data[i]=dv.getFloat32(i*4,true);
+      btopo={...rest,data};
+    }
+  }
+  if(!obj(p.prefs)) bad('Preferences are missing');
+  return {bh,line,brIgnore,fences,testBH,btopo,prefs:p.prefs};
+}
+async function projPack(){
+  const project=JSON.parse(JSON.stringify({bh:BH,line:LINE,brIgnore:[...BR_IGNORE],fences:FENCES,testBH:TEST_BH,grid:projGridOut(BTOPO),prefs:projReadPrefs()}));
+  projCheck(project); // never hand out a file that could not be restored
+  const text=JSON.stringify({format:PROJ_FORMAT,version:PROJ_VERSION,app:document.title,savedAt:new Date().toISOString(),crc:projCrc(JSON.stringify(project)),project});
+  const blob=new Blob([text],{type:'application/octet-stream'});
+  if(typeof CompressionStream==='undefined') return blob;
+  return new Blob([await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()],{type:'application/octet-stream'});
+}
+async function projUnpack(file){
+  if(file.size>PROJ_MAX) throw new Error('the file is too large');
+  let bytes=new Uint8Array(await file.arrayBuffer());
+  if(bytes[0]===0x1f&&bytes[1]===0x8b){
+    if(typeof DecompressionStream==='undefined') throw new Error('this browser cannot open compressed projects. Update the browser and try again');
+    const rd=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(), parts=[]; let n=0;
+    for(;;){
+      let r; try{ r=await rd.read(); }catch(_){ throw new Error('the file is damaged or incomplete'); }
+      if(r.done) break; n+=r.value.length; if(n>PROJ_MAX){ rd.cancel().catch(()=>{}); throw new Error('the file is too large'); } parts.push(r.value);
+    }
+    bytes=new Uint8Array(await new Blob(parts).arrayBuffer());
+  }
+  let j; try{ j=JSON.parse(new TextDecoder().decode(bytes)); }catch(_){ throw new Error('it is not a WaterWell project file, or it is damaged'); }
+  if(!j||j.format!==PROJ_FORMAT) throw new Error('it is not a WaterWell project file');
+  if(!Number.isInteger(j.version)||j.version<1) throw new Error('its version is not recognized');
+  if(j.version>PROJ_VERSION) throw new Error('it was saved by a newer version of WaterWell');
+  if(j.crc!==projCrc(JSON.stringify(j.project)??'')) throw new Error('the file is damaged or was changed');
+  return {...projCheck(j.project),savedAt:j.savedAt};
+}
+function projSwap(next,isUndo){ // one transaction: keep what is stored now for undo, then write the next project
+  return new Promise((res,rej)=>{
+    const t=DB.db.transaction('kv','readwrite'), st=t.objectStore('kv'), old={prefs:projReadPrefs(),savedAt:new Date().toISOString()}; let left=PROJ_KEYS.length;
+    t.oncomplete=()=>res(); t.onabort=()=>rej(t.error||new Error('the browser stopped the change'));
+    for(const k of PROJ_KEYS){ const r=st.get(k); r.onsuccess=()=>{
+      old[k]=r.result??null; if(--left) return;
+      try{
+        for(const q of PROJ_KEYS){
+          if(q==='btopo'&&next.btopo&&next.btopo.builtin&&!next.btopo.data){ if(!(old.btopo&&old.btopo.builtin)) st.put(null,'btopo'); continue; } // the app loads its built-in grid at start
+          st.put(next[q]??(q==='line'||q==='btopo'?null:[]),q);
+        }
+        st.put(isUndo?null:old,'restoreUndo');
+      }catch(e){ t.abort(); rej(e); } }; }
+  });
+}
+const projCount=p=>[[p.bh.length,'borehole'],[p.line?1:0,'section line'],[p.fences.length,'fence'],[p.testBH.length,'test borehole']].filter(x=>x[0]).map(([n,w])=>`${n.toLocaleString()} ${w}${n>1?'s':''}`).join(', ')||'no boreholes or lines';
+const projWhen=s=>{ const d=new Date(s); return isNaN(d)?'':d.toLocaleString(); };
+function projDone(msg){ try{ sessionStorage.setItem('strataProjMsg',msg); }catch(_){} location.reload(); }
+async function projUndoUI(){ let u=null; try{ u=await DB.get('restoreUndo'); }catch(_){} $('btnProjUndo').hidden=!u; }
+function projBoot(){ projUndoUI(); try{ const m=sessionStorage.getItem('strataProjMsg'); if(m){ sessionStorage.removeItem('strataProjMsg'); $('projStatus').textContent=m; toast(m,5000); } }catch(_){} }
+function projReady(){
+  if(!window._booted){ toast('Still loading. Try again in a moment.'); return false; }
+  if(awBusy){ toast('Wait for the well search to finish, or cancel it first'); return false; }
+  return true;
+}
+$('btnProjSave').onclick=async()=>{
+  if(!projReady()) return;
+  const b=$('btnProjSave'); b.disabled=true; $('projStatus').textContent='Saving…';
+  try{
+    const d=new Date(), pad=n=>String(n).padStart(2,'0'), sum=projCount({bh:BH,line:LINE,fences:FENCES,testBH:TEST_BH});
+    const name=`waterwell-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.wwproj`;
+    download(name,await projPack());
+    $('projStatus').textContent=`Saved ${sum} to ${name}. Check that the file is in your downloads.`;
+  }catch(e){ $('projStatus').textContent='Project not saved: '+e.message; toast('Project not saved: '+e.message,5000); }
+  b.disabled=false;
+};
+$('btnProjOpen').onclick=()=>{ if(projReady()) $('fProj').click(); };
+$('fProj').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f||!projReady()) return;
+  if(!DB.db){ $('projStatus').textContent='Browser storage is unavailable, so a project cannot be restored here.'; return; }
+  const b=$('btnProjOpen'); b.disabled=true; $('projStatus').textContent='Checking the file…';
+  try{
+    const p=await projUnpack(f), when=projWhen(p.savedAt);
+    const own=!!(BTOPO&&!BTOPO.builtin), work=BH.length||LINE||FENCES.length||TEST_BH.length||BR_IGNORE.size||own;
+    if(work&&!confirm(`Restore this project?\n\nFile: ${projCount(p)}${when?`, saved ${when}`:''}\n\nIt replaces what is open now: ${projCount({bh:BH,line:LINE,fences:FENCES,testBH:TEST_BH})}${own?', your own bedrock grid':''}.\n\nYou can undo the last restore from the Export tab.`)){ $('projStatus').textContent='Restore cancelled. Nothing changed.'; b.disabled=false; return; }
+    if(!projReady()){ $('projStatus').textContent='Nothing changed.'; b.disabled=false; return; }
+    await projSwap(p); projWritePrefs(p.prefs); projDone(`Project restored: ${projCount(p)}`);
+  }catch(err){ const m=`Project not restored, nothing changed: ${err.message}`; $('projStatus').textContent=m; toast(m,6000); logMsg(m,'err'); b.disabled=false; }
+};
+$('btnProjUndo').onclick=async()=>{
+  if(!projReady()) return;
+  try{
+    const u=await DB.get('restoreUndo'); if(!u) return projUndoUI();
+    if(!confirm(`Go back to the project that was open before the last restore?\n\nIt has ${projCount({...u,bh:u.bh||[],fences:u.fences||[],testBH:u.testBH||[]})}. The project open now, with any changes made since, will be removed from this browser. Save it first if you need it.`)) return;
+    await projSwap(u,true); projWritePrefs(u.prefs||{}); projDone('Restore undone. Your earlier project is back.');
+  }catch(e){ toast('Could not undo, nothing changed: '+e.message,6000); }
+};
+
 /* ============ Boot ============ */
 $('fGrid').onchange=e=>{ const f=[...e.target.files]; e.target.value=''; if(f.length) loadGridFiles(f); };
 $('brRange').addEventListener('change',()=>{ const v=num($('brRange').value); if(v==null||v<100){ $('brRange').value=100; toast('Range must be at least 100 m'); } });
@@ -3903,7 +4057,7 @@ gridStatus();
       try{ TEST_BH=(await DB.get('testBH'))||[]; }catch(_){} renderTestBHs();
     try{ const g=await DB.get('btopo'); if(g&&g.data){ BTOPO=g; gridStatus(); if(SECTION) drawSection(); } }catch(e){ logMsg('Saved bedrock grid could not be read: '+e.message,'err'); }
   }
-  catch(e){ console.error(e); toast('Browser storage unavailable. Data will not persist.'); refreshFilters(); } updatePickBtn(candidates()); window._booted=true;
+  catch(e){ console.error(e); toast('Browser storage unavailable. Data will not persist.'); refreshFilters(); } updatePickBtn(candidates()); window._booted=true; projBoot();
   if(!BTOPO) loadBuiltinGrid(); })();
 </script>
 <script>

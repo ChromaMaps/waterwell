@@ -5,7 +5,7 @@ Alberta water wells, cross-sections and bedrock, in your browser.
 **Open it:** https://chromamaps.github.io/waterwell/
 
 - `index.html`: landing page
-- `app.html`: the tool (v3.23)
+- `app.html`: the tool (v3.24)
 
 ## What it does
 - Fetches water wells and lithology logs live from the Alberta Water Well Information Database (AWWID).
@@ -13,6 +13,21 @@ Alberta water wells, cross-sections and bedrock, in your browser.
 - Draws a section line, then builds the cross-section with a bedrock line fitted to well picks, plus a 3D view.
 
 Your logs are processed in your browser and are never uploaded.
+
+## Save and restore a project
+Work is kept in one browser at one web address. To back it up or move it, open the **Export** tab and choose **Save project**, then **Restore project** in the other browser.
+
+- The `.wwproj` file holds boreholes with their logs, the section line, fences, test boreholes, ignored bedrock picks, your own bedrock grid and display preferences. The built-in grid is stored as a reference.
+- Filters, corridor width, ticked boreholes and other section settings are not saved.
+- Damaged, changed or unrelated files are rejected and nothing changes. A restore asks before it replaces open work, and **Undo last restore** brings that work back once.
+- The file is not encrypted. Treat it like the logs inside it.
+
+## Tests
+`tests/project-file.cjs` runs the app in headless Chromium with invented data and no outside network access. From the repository folder:
+
+    npm i --no-save playwright leaflet@1.9.4 proj4@2.11.0 shpjs@4.0.4 jszip@3.10.1 xlsx@0.18.5
+    npx playwright install chromium
+    node tests/project-file.cjs
 
 ## Data included in this repository
 Both files are redistributed under the [Open Government Licence – Alberta](https://open.alberta.ca/licence):
