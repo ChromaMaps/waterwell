@@ -1650,8 +1650,8 @@ async function netFetch(url,opt={},tries=3,timeoutMs=25000){
     if(r.ok) return r;
     // retry transient upstream errors
     if([429,500,502,503,504].includes(r.status) && a<tries){ const ra=num(r.headers.get('Retry-After')); await sleep(ra?Math.min(ra*1000,8000):1000*a); continue; }
-    let t=''; try{t=(await r.text()).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,220);}catch(_){}
-    const e=new Error(`HTTP ${r.status}${t?': '+t:''}`); e.status=r.status; throw e;
+    let t='', full=''; try{full=await r.text(); t=full.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,220);}catch(_){}
+    const e=new Error(`HTTP ${r.status}${t?': '+t:''}`); e.status=r.status; e.dbDown=r.status>=500&&/underlying provider failed on open|login failed for user|cannot open database/i.test(full); throw e;
   }
 }
 async function netJSON(url,signal){
@@ -1781,7 +1781,7 @@ async function odBatchIds(set,key,type,ids,sel,signal,expand=null){
     if(!sub.length) return;
     try{ out.push(...await odQuery(set,sub.map(v=>`${key} eq ${odVal(v,type)}`).join(' or '),sel,1e7,null,signal,expand)); }
     catch(e){
-      if(e.aborted) throw e;
+      if(e.aborted||e.dbDown) throw e; // smaller batches cannot help while the service has no database
       if((e.status===400||e.status===414||e.status===500)&&sub.length>4){
         OD_BATCH=Math.max(5,Math.floor(sub.length/2));
         for(const p of chunk(sub,OD_BATCH)) await runOne(p);
@@ -1879,7 +1879,7 @@ async function fetchAwwid(){
         const rids=[...new Set(missingRids)];
         if(rids.length) liths.push(...await odBatchIds(F.Li,F.lRep,ptype(F.Li,F.lRep),rids,lSel,sig));
       }catch(e){
-        if(e.aborted) throw e;
+        if(e.aborted||e.dbDown) throw e;
         nErr++; logMsg('Batch skipped: '+e.message,'err');
       }
       nDone+=ws.length;
@@ -1914,7 +1914,10 @@ async function fetchAwwid(){
     prog(`done · ${wells.length} wells in ${dt} s`+(nErr?` (${nErr} batch skipped)`:''));
   }catch(e){
     if(e.aborted){ prog('cancelled'); }
-    else { logMsg(`AWWID fetch failed: ${e.message}`,'err'); prog(`failed: ${e.message}`,null,true); toast(e.message,5000); }
+    else {
+      const m=e.dbDown?'Alberta\'s water well service is down: it cannot reach its own database. Your search is fine. Try again later, or load the AGS compilation under "Show more tools".'
+        :e.status>=500?`Alberta's water well service returned an error (HTTP ${e.status}). Try again in a few minutes.`:e.message;
+      logMsg(`AWWID fetch failed: ${e.message}`,'err'); prog(e.status>=500?m:`failed: ${m}`,null,true); toast(m,6000); }
   }finally{ awBusy=false; awCtl=null; $('btnAw').disabled=false; $('btnAwCancel').hidden=true; }
 }
 $('btnAw').onclick=fetchAwwid;
