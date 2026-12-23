@@ -195,7 +195,7 @@ body:not(.on-landing) #landing{display:none!important}
       <small>drag to orbit</small>
     </div>
     <h1 id="hero-t">See the subsurface before you drill a hole.</h1>
-    <p>Fetch Alberta water wells, draw a section line, and model bedrock in 3D. <b>Your logs are processed in your browser and never leave your computer.</b></p>
+    <p>Fetch Alberta water wells, draw a section line, and model bedrock in 3D. <b>Your logs are processed in your browser and are not uploaded.</b> Some coordinates and searches go to outside map services; see the note at the bottom of this page.</p>
     <button class="go key" type="button" data-enter-app aria-label="Open WaterWell"><span class="sh"></span><span class="ed"></span><span class="fc">OPEN WATERWELL</span></button>
   </div>
 </section>
@@ -255,6 +255,8 @@ body:not(.on-landing) #landing{display:none!important}
   <p class="big">WaterWell</p>
   <div class="fr">
     <p class="lede" style="margin:0">Built for Alberta hydrogeology &amp; geotechnical screening. Uses AWWID OData, AGS DIG 2020-0022 bedrock topography, and Copernicus 90 m DEM.</p>
+    <p class="lede" style="margin:10px 0 0;font-size:13px"><b>What leaves your browser.</b> Section line points, test boreholes, boreholes with no elevation and a grid over the area shown in 3D are sent as coordinates to Open-Meteo to look up ground elevation. Text typed in the search box goes to OpenStreetMap Nominatim unless it is a coordinate, a legal land location or an exact match for one loaded borehole. Map tiles for the area you view come from Esri or OpenTopoMap. A well search sends its area to the Government of Alberta. Your logs and files are not sent.</p>
+    <p class="lede" style="margin:10px 0 0;font-size:13px"><b>Credits.</b> Contains information licensed under the <a href="https://open.alberta.ca/licence" target="_blank" rel="noopener" style="color:inherit">Open Government Licence – Alberta</a>: Alberta Water Well Information Database, AGS DIG 2020-0022 and AGS DIG 2014-0012. Elevation: Copernicus DEM through <a href="https://open-meteo.com/" target="_blank" rel="noopener" style="color:inherit">Open-Meteo</a>. Search: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:inherit">OpenStreetMap contributors</a>.</p>
     <button class="key" type="button" data-enter-app><span class="sh"></span><span class="ed"></span><span class="fc">OPEN WATERWELL</span></button>
   </div>
 </footer>
