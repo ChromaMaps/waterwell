@@ -5,14 +5,19 @@ Alberta water wells, cross-sections and bedrock, in your browser.
 **Open it:** https://chromamaps.github.io/waterwell/
 
 - `index.html`: landing page
-- `app.html`: the tool (v3.24)
+- `app.html`: the tool (v3.25)
 
 ## What it does
 - Fetches water wells and lithology logs live from the Alberta Water Well Information Database (AWWID).
 - Imports your own boreholes (CSV, TXT, TSV, Excel) or an AGS ZIP.
 - Draws a section line, then builds the cross-section with a bedrock line fitted to well picks, plus a 3D view.
 
-Your logs are processed in your browser and are never uploaded.
+Your logs are processed in your browser and are not uploaded. Some coordinates and searches are sent to outside services:
+
+- **Open-Meteo:** section line points, test boreholes, boreholes with no elevation and a grid over the area shown in 3D, to look up ground elevation
+- **OpenStreetMap Nominatim:** text typed in the search box, unless it is a coordinate, a legal land location or an exact match for one loaded borehole
+- **Esri and OpenTopoMap:** map tiles for the area you view
+- **Government of Alberta:** the area of a water well search
 
 ## Save and restore a project
 Work is kept in one browser at one web address. To back it up or move it, open the **Export** tab and choose **Save project**, then **Restore project** in the other browser.
